@@ -1,0 +1,92 @@
+# Example: svcpanel server -> HA webhook -> mobile push / persistent notification.
+# Replace the webhook id and the mobile_app notify service with your own values.
+- id: svcpanel_service_alert_push
+  alias: svcpanel 服务告警推送
+  description: 通过 svcpanel webhook 将服务异常/恢复推送到手机和持久通知
+  mode: queued
+  max: 20
+  triggers:
+    - trigger: webhook
+      webhook_id: "svcpanel_alert_REPLACE_ME"
+      allowed_methods: [POST]
+      local_only: true
+  conditions: []
+  actions:
+    - variables:
+        alert_name: "{{ trigger.json.name | default('service') }}"
+        alert_kind: "{{ trigger.json.kind | default('unknown') }}"
+        alert_title: "{{ trigger.json.title | default('svcpanel 告警') }}"
+        alert_text: "{{ trigger.json.text | default('') }}"
+    - action: notify.mobile_app_YOUR_DEVICE
+      data:
+        title: "{{ alert_title }}"
+        message: "{{ alert_text }}"
+        data:
+          channel: SvcpanelAlert
+          importance: high
+          tag: "svcpanel-{{ alert_name }}"
+          url: "/server-monitor"
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: "{{ alert_kind in ['down', 'unhealthy'] }}"
+          sequence:
+            - action: persistent_notification.create
+              data:
+                title: "{{ alert_title }}"
+                message: "{{ alert_text }}"
+                notification_id: "svcpanel_{{ alert_name }}"
+      default:
+        - action: persistent_notification.dismiss
+          data:
+            notification_id: "svcpanel_{{ alert_name }}"
+
+- id: svcpanel_connectivity_alert
+  alias: svcpanel 连接中断告警
+  description: HA 连续 5 分钟无法从 svcpanel 拉取数据时推送
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.intel2018_services_ok
+      to: "unavailable"
+      for: "00:05:00"
+      id: unavailable
+    - trigger: state
+      entity_id: binary_sensor.intel2018_services_ok
+      from: "unavailable"
+      for: "00:00:10"
+      id: recovered
+  conditions: []
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: unavailable
+          sequence:
+            - action: notify.mobile_app_YOUR_DEVICE
+              data:
+                title: svcpanel 连接中断
+                message: 已连续 5 分钟无法从 intel2018 拉取数据，请检查 Ubuntu svcpanel 服务和网络。
+                data:
+                  channel: SvcpanelAlert
+                  importance: high
+                  tag: svcpanel-connectivity
+                  url: "/server-monitor"
+            - action: persistent_notification.create
+              data:
+                title: svcpanel 连接中断
+                message: 已连续 5 分钟无法从 intel2018 拉取数据。
+                notification_id: svcpanel_connectivity
+      default:
+        - action: notify.mobile_app_YOUR_DEVICE
+          data:
+            title: svcpanel 连接恢复
+            message: 已恢复从 intel2018 拉取数据。
+            data:
+              channel: SvcpanelAlert
+              importance: high
+              tag: svcpanel-connectivity
+              url: "/server-monitor"
+        - action: persistent_notification.dismiss
+          data:
+            notification_id: svcpanel_connectivity

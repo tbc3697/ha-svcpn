@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to svcpanel",
+        "description": "Enter the svcpanel URL and API token. Controls require a token with the control scope.",
+        "data": {
+          "url": "svcpanel URL",
+          "token": "API token",
+          "enable_control": "Enable start/stop/restart controls"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate svcpanel",
+        "description": "Enter a new API token for {url}. If controls are enabled, the token must have the control scope.",
+        "data": {
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API token was rejected.",
+      "invalid_url": "The URL must be a valid http(s) address.",
+      "cannot_connect": "Could not connect to svcpanel.",
+      "unsupported_version": "This svcpanel API version is not supported.",
+      "control_not_available": "The API token does not have the control scope.",
+      "unknown": "Unexpected error while connecting to svcpanel."
+    },
+    "abort": {
+      "already_configured": "This svcpanel host is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "svcpanel options",
+        "description": "Set the polling interval and whether Home Assistant exposes service controls. Controls require a token with the control scope.",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "enable_control": "Enable start/stop/restart controls"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API token was rejected.",
+      "cannot_connect": "Could not connect to svcpanel.",
+      "unsupported_version": "This svcpanel API version is not supported.",
+      "control_not_available": "The API token does not have the control scope.",
+      "unknown": "Unexpected error while connecting to svcpanel."
+    }
+  }
+}
