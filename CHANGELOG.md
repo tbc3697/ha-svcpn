@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Updated HACS/Marketplace install instructions for the published repository.
+- Added HACS and hassfest validation plus tag-triggered release workflows.
+- Added manifest documentation, issue tracker, and codeowner metadata.
+- Added an MIT license and HACS information file.
+
 ## 1.2.0
 
 - Added a `Last Alert` sensor and alert metadata in the API snapshot.

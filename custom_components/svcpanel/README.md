@@ -9,11 +9,11 @@ This repository uses the `custom_components/svcpanel/` layout required by
 HACS/Marketplace. Home Assistant 2026.11 and later includes the Marketplace
 (HACS successor); a separate HACS integration is not required.
 
-The repository must be published as a **public GitHub repository** before it can
-be added through HACS/Marketplace. Add the repository URL under
-**Custom repositories**, choose type **Integration**, install `svcpanel`, and
-restart Home Assistant Core. The version in `manifest.json` must match the
-published release tag (for example `1.2.0` / `v1.2.0`).
+The public repository is <https://github.com/tbc3697/ha-svcpn>. Add it under
+**Custom repositories** with type **Integration** if it is not already listed,
+install `svcpanel`, and restart Home Assistant Core. The version in
+`manifest.json` must match the published release tag (for example `1.2.1` /
+`v1.2.1`).
 
 ## Manual install
 

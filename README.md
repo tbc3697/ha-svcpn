@@ -1,5 +1,9 @@
 # svcpanel for Home Assistant
 
+[![Validate](https://github.com/tbc3697/ha-svcpn/actions/workflows/validate.yml/badge.svg)](https://github.com/tbc3697/ha-svcpn/actions/workflows/validate.yml)
+
+Published repository: <https://github.com/tbc3697/ha-svcpn>
+
 Standard local-polling Home Assistant integration for the **svcpanel** server
 monitor. It exposes host metrics, per-service status, optional start/stop/restart
 controls, and latest service alert information.
@@ -25,16 +29,15 @@ supports them.
 ### HACS / Marketplace
 
 1. Open Home Assistant **Marketplace** (or HACS).
-2. Add this repository URL under **Custom repositories**, type **Integration**.
+2. If this repository is not already listed, add
+   `https://github.com/tbc3697/ha-svcpn` under **Custom repositories** with type
+   **Integration**.
 3. Install `svcpanel`.
 4. Restart Home Assistant Core.
 5. Go to **Settings → Devices & Services → Add Integration → svcpanel**.
 
-This repository is laid out for HACS/Marketplace:
-`custom_components/svcpanel/` plus `hacs.json` and this README. Because
-HACS/Marketplace only reads public GitHub repositories, publish this repository
-as a public GitHub repository and create a release whose tag matches the
-version in `manifest.json` (for example `v1.2.0`).
+The repository uses the `custom_components/svcpanel/` layout plus `hacs.json`.
+Release tags match the version in `manifest.json` (for example `v1.2.1`).
 
 ### Manual
 
