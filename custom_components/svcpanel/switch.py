@@ -8,9 +8,14 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_ENABLE_CONTROL, DEFAULT_ENABLE_CONTROL
 from .coordinator import SvcpanelCoordinator
-from .entity import SvcpanelEntity, async_control_service, find_service
+from .entity import (
+    ServiceEntityManager,
+    SvcpanelEntity,
+    async_control_service,
+    control_selected_service_ids,
+    find_service,
+)
 
 
 class SvcpanelServiceSwitch(SvcpanelEntity, SwitchEntity):
@@ -77,17 +82,15 @@ async def async_setup_entry(
     async_add_entities,
 ) -> None:
     """Create switches only when controls are opted in."""
-    if not entry.options.get(CONF_ENABLE_CONTROL, DEFAULT_ENABLE_CONTROL):
-        return
     coordinator: SvcpanelCoordinator = entry.runtime_data
-    entities: list[SwitchEntity] = []
-    seen: set[str] = set()
-    for item in (coordinator.data or {}).get("services") or []:
-        service_id = item.get("id") or item.get("name")
-        if not isinstance(service_id, str) or not service_id or service_id in seen:
-            continue
-        if item.get("controllable") is False or item.get("self") or item.get("role") == "agent":
-            continue
-        seen.add(service_id)
-        entities.append(SvcpanelServiceSwitch(coordinator, entry, service_id))
-    async_add_entities(entities)
+    manager = ServiceEntityManager(
+        hass,
+        entry,
+        coordinator,
+        async_add_entities,
+        SvcpanelServiceSwitch,
+        "switch",
+        "_service_switch_",
+        control_selected_service_ids,
+    )
+    manager.async_start()

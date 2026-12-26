@@ -22,7 +22,9 @@ from .api import (
     SvcpanelAuthError,
     SvcpanelUnsupportedVersion,
 )
+from .entity import controllable_services, default_control_service_ids
 from .const import (
+    CONF_CONTROL_SERVICES,
     CONF_ENABLE_CONTROL,
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
@@ -106,10 +108,13 @@ class SvcpanelConfigFlow(ConfigFlow, domain=DOMAIN):
                         host_id = str(host.get("id") or host.get("name") or url)
                         await self.async_set_unique_id(host_id)
                         self._abort_if_unique_id_configured()
+                        options = {CONF_ENABLE_CONTROL: enable_control}
+                        if enable_control:
+                            options[CONF_CONTROL_SERVICES] = default_control_service_ids(snapshot)
                         return self.async_create_entry(
                             title=str(host.get("name") or host_id or "svcpanel"),
                             data={CONF_URL: url, CONF_TOKEN: token},
-                            options={CONF_ENABLE_CONTROL: enable_control},
+                            options=options,
                         )
 
         return self.async_show_form(
@@ -189,6 +194,18 @@ class SvcpanelOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """Manage polling and optional service controls."""
         errors: dict[str, str] = {}
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        current_data = (
+            coordinator.data
+            if coordinator is not None and isinstance(coordinator.data, dict)
+            else {}
+        )
+        snapshot = None
+        enable_control = bool(
+            self.config_entry.options.get(
+                CONF_ENABLE_CONTROL, DEFAULT_ENABLE_CONTROL
+            )
+        )
         if user_input is not None:
             enable_control = bool(user_input.get(CONF_ENABLE_CONTROL))
             if enable_control:
@@ -214,6 +231,27 @@ class SvcpanelOptionsFlow(OptionsFlowWithReload):
                 options = dict(self.config_entry.options)
                 options[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 options[CONF_ENABLE_CONTROL] = enable_control
+                if enable_control:
+                    valid = {
+                        service_id
+                        for service_id, _item in controllable_services(snapshot or {})
+                    }
+                    raw = user_input.get(CONF_CONTROL_SERVICES)
+                    if raw is None:
+                        selected = [
+                            service_id
+                            for service_id, item in controllable_services(snapshot or {})
+                            if item.get("group") != "数据"
+                        ]
+                    elif isinstance(raw, str):
+                        selected = [raw]
+                    elif isinstance(raw, (list, tuple, set)):
+                        selected = [str(value) for value in raw]
+                    else:
+                        selected = []
+                    options[CONF_CONTROL_SERVICES] = [
+                        service_id for service_id in selected if service_id in valid
+                    ]
                 return self.async_create_entry(title="", data=options)
 
         try:
@@ -224,35 +262,68 @@ class SvcpanelOptionsFlow(OptionsFlowWithReload):
             )
         except (TypeError, ValueError):
             current = DEFAULT_SCAN_INTERVAL
-        current_control = bool(
-            self.config_entry.options.get(
-                CONF_ENABLE_CONTROL, DEFAULT_ENABLE_CONTROL
-            )
-        )
         if user_input is not None:
             try:
                 current = int(user_input[CONF_SCAN_INTERVAL])
             except (TypeError, ValueError):
                 pass
-            current_control = bool(user_input.get(CONF_ENABLE_CONTROL))
+            enable_control = bool(user_input.get(CONF_ENABLE_CONTROL))
+
+        service_data = snapshot if isinstance(snapshot, dict) else current_data
+        service_options = [
+            service_id for service_id, _item in controllable_services(service_data)
+        ]
+        raw = self.config_entry.options.get(CONF_CONTROL_SERVICES)
+        if isinstance(raw, (list, tuple, set)):
+            current_services = [str(value) for value in raw]
+        elif isinstance(raw, str):
+            current_services = [raw]
+        elif raw is None:
+            current_services = default_control_service_ids(service_data)
+        else:
+            current_services = []
+        if user_input is not None:
+            submitted = user_input.get(CONF_CONTROL_SERVICES)
+            if isinstance(submitted, (list, tuple, set)):
+                current_services = [str(value) for value in submitted]
+            elif isinstance(submitted, str):
+                current_services = [submitted]
+            elif submitted is None:
+                current_services = []
+        current_services = [
+            service_id for service_id in current_services if service_id in service_options
+        ]
+
+        schema_fields: dict[Any, Any] = {
+            vol.Required(CONF_SCAN_INTERVAL, default=current): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL,
+                    max=MAX_SCAN_INTERVAL,
+                    step=1,
+                    mode=selector.NumberSelectorMode.BOX,
+                    unit_of_measurement="s",
+                )
+            ),
+            vol.Required(
+                CONF_ENABLE_CONTROL,
+                default=enable_control,
+            ): selector.BooleanSelector(),
+        }
+        if service_options:
+            schema_fields[
+                vol.Optional(
+                    CONF_CONTROL_SERVICES,
+                    default=current_services,
+                )
+            ] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=service_options,
+                    multiple=True,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_SCAN_INTERVAL, default=current): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=MIN_SCAN_INTERVAL,
-                            max=MAX_SCAN_INTERVAL,
-                            step=1,
-                            mode=selector.NumberSelectorMode.BOX,
-                            unit_of_measurement="s",
-                        )
-                    ),
-                    vol.Required(
-                        CONF_ENABLE_CONTROL,
-                        default=current_control,
-                    ): selector.BooleanSelector(),
-                }
-            ),
+            data_schema=vol.Schema(schema_fields),
             errors=errors,
         )

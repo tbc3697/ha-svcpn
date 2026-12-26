@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- Service entities now follow snapshot changes dynamically; add or remove a
+  managed service without reloading the integration.
+- Added a selectable control-service scope. MySQL/Redis are excluded from the
+  default selection and must be opted in.
+- Added a `Maintenance Mode` sensor backed by the svcpanel v16 snapshot.
+- Server-side host threshold alerts now use the webhook/Last Alert path.
+- Updated HACS validation and tag-triggered release workflows.
+
 ## 1.2.1
 
 - Updated HACS/Marketplace install instructions for the published repository.

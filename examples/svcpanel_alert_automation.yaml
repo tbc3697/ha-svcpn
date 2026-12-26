@@ -1,8 +1,14 @@
 # Example: svcpanel server -> HA webhook -> mobile push / persistent notification.
 # Replace the webhook id and the mobile_app notify service with your own values.
+# The connectivity automation uses helper input_boolean.svcpanel_connectivity_alerted.
+# Create it once in HA helpers, or add this to configuration.yaml:
+# input_boolean:
+#   svcpanel_connectivity_alerted:
+#     name: svcpanel 连接中断已告警
+#     icon: mdi:server-network
 - id: svcpanel_service_alert_push
   alias: svcpanel 服务告警推送
-  description: 通过 svcpanel webhook 将服务异常/恢复推送到手机和持久通知
+  description: 通过 svcpanel webhook 将服务/主机异常与恢复推送到手机和持久通知
   mode: queued
   max: 20
   triggers:
@@ -77,16 +83,28 @@
                 title: svcpanel 连接中断
                 message: 已连续 5 分钟无法从 intel2018 拉取数据。
                 notification_id: svcpanel_connectivity
-      default:
-        - action: notify.mobile_app_YOUR_DEVICE
-          data:
-            title: svcpanel 连接恢复
-            message: 已恢复从 intel2018 拉取数据。
-            data:
-              channel: SvcpanelAlert
-              importance: high
-              tag: svcpanel-connectivity
-              url: "/server-monitor"
-        - action: persistent_notification.dismiss
-          data:
-            notification_id: svcpanel_connectivity
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.svcpanel_connectivity_alerted
+        - conditions:
+            - condition: trigger
+              id: recovered
+            - condition: state
+              entity_id: input_boolean.svcpanel_connectivity_alerted
+              state: "on"
+          sequence:
+            - action: notify.mobile_app_YOUR_DEVICE
+              data:
+                title: svcpanel 连接恢复
+                message: 已恢复从 intel2018 拉取数据。
+                data:
+                  channel: SvcpanelAlert
+                  importance: high
+                  tag: svcpanel-connectivity
+                  url: "/server-monitor"
+            - action: persistent_notification.dismiss
+              data:
+                notification_id: svcpanel_connectivity
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.svcpanel_connectivity_alerted

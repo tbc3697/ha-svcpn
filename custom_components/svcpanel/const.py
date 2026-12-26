@@ -6,6 +6,7 @@ CONF_URL = "url"
 CONF_TOKEN = "token"
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_ENABLE_CONTROL = "enable_control"
+CONF_CONTROL_SERVICES = "control_services"
 
 DEFAULT_URL = "http://192.168.31.3:9800"
 DEFAULT_SCAN_INTERVAL = 30

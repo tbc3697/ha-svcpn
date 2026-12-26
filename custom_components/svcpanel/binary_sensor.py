@@ -12,7 +12,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .coordinator import SvcpanelCoordinator
-from .entity import SvcpanelEntity
+from .entity import (
+    ServiceEntityManager,
+    SvcpanelEntity,
+    find_service,
+    service_ids,
+)
 
 
 class SvcpanelServicesOkBinarySensor(SvcpanelEntity, BinarySensorEntity):
@@ -55,10 +60,7 @@ class SvcpanelServiceBinarySensor(SvcpanelEntity, BinarySensorEntity):
         self._attr_icon = _service_icon(service_id)
 
     def _service(self) -> dict[str, Any] | None:
-        for item in (self.coordinator.data or {}).get("services") or []:
-            if (item.get("id") or item.get("name")) == self._service_id:
-                return item
-        return None
+        return find_service(self.coordinator.data or {}, self._service_id)
 
     @property
     def available(self) -> bool:
@@ -111,14 +113,15 @@ async def async_setup_entry(
 ) -> None:
     """Set up service binary sensors from the initial snapshot."""
     coordinator: SvcpanelCoordinator = entry.runtime_data
-    entities: list[BinarySensorEntity] = [
-        SvcpanelServicesOkBinarySensor(coordinator, entry)
-    ]
-    seen: set[str] = set()
-    for item in (coordinator.data or {}).get("services") or []:
-        service_id = item.get("id") or item.get("name")
-        if not isinstance(service_id, str) or not service_id or service_id in seen:
-            continue
-        seen.add(service_id)
-        entities.append(SvcpanelServiceBinarySensor(coordinator, entry, service_id))
-    async_add_entities(entities)
+    async_add_entities([SvcpanelServicesOkBinarySensor(coordinator, entry)])
+    manager = ServiceEntityManager(
+        hass,
+        entry,
+        coordinator,
+        async_add_entities,
+        SvcpanelServiceBinarySensor,
+        "binary_sensor",
+        "_service_",
+        lambda _entry, data: service_ids(data),
+    )
+    manager.async_start()

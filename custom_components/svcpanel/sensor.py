@@ -219,6 +219,40 @@ SENSORS: tuple[tuple[SensorEntityDescription, str, str], ...] = (
 )
 
 
+class SvcpanelMaintenanceSensor(SvcpanelEntity, SensorEntity):
+    """Current svcpanel maintenance mode."""
+
+    _attr_name = "Maintenance Mode"
+    _attr_icon = "mdi:shield-check"
+
+    def __init__(
+        self,
+        coordinator: SvcpanelCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_maintenance_mode"
+
+    @property
+    def native_value(self) -> str:
+        """Return normal, maintenance, locked, or unknown."""
+        maintenance = (self.coordinator.data or {}).get("maintenance") or {}
+        if not isinstance(maintenance, dict):
+            return "unknown"
+        return str(maintenance.get("mode") or "unknown")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose maintenance end time and reason."""
+        maintenance = (self.coordinator.data or {}).get("maintenance") or {}
+        if not isinstance(maintenance, dict):
+            return {}
+        return {
+            "until": maintenance.get("until"),
+            "reason": maintenance.get("reason"),
+        }
+
+
 class SvcpanelLastAlertSensor(SvcpanelEntity, SensorEntity):
     """Latest service alert recorded by svcpanel."""
 
@@ -304,4 +338,5 @@ async def async_setup_entry(
         for description, section, field in SENSORS
     ]
     entities.append(SvcpanelLastAlertSensor(coordinator, entry))
+    entities.append(SvcpanelMaintenanceSensor(coordinator, entry))
     async_add_entities(entities)

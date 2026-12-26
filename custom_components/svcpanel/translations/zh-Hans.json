@@ -34,10 +34,15 @@
     "step": {
       "init": {
         "title": "svcpanel 选项",
-        "description": "设置 Home Assistant 拉取 svcpanel 的间隔，以及是否显示服务控制。启用控制需要带 control scope 的 token。",
+        "description": "设置 Home Assistant 拉取 svcpanel 的间隔，以及是否显示服务控制和允许控制的服务。默认不暴露 MySQL/Redis 数据服务。",
         "data": {
           "scan_interval": "轮询间隔（秒）",
-          "enable_control": "启用启停/重启控制"
+          "enable_control": "启用启停/重启控制",
+          "control_services": "允许控制的服务"
+        },
+        "data_description": {
+          "enable_control": "启用后显示服务启停和重启实体；token 需要 control scope。",
+          "control_services": "留空则不创建控制实体。MySQL/Redis 默认不选；明确勾选后才会出现控制实体。"
         }
       }
     },

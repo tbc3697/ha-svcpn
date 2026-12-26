@@ -34,10 +34,15 @@
     "step": {
       "init": {
         "title": "svcpanel options",
-        "description": "Set the polling interval and whether Home Assistant exposes service controls. Controls require a token with the control scope.",
+        "description": "Set the polling interval, whether to expose service controls, and which services may be controlled. MySQL/Redis are excluded by default.",
         "data": {
           "scan_interval": "Polling interval (seconds)",
-          "enable_control": "Enable start/stop/restart controls"
+          "enable_control": "Enable start/stop/restart controls",
+          "control_services": "Services allowed to control"
+        },
+        "data_description": {
+          "enable_control": "Requires a token with the control scope.",
+          "control_services": "No services selected means no control entities. MySQL/Redis are excluded by default unless selected."
         }
       }
     },
